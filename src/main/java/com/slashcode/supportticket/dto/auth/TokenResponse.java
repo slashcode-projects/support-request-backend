@@ -6,10 +6,15 @@ public class TokenResponse {
 	private String tokenType;
 	private long expiresIn;
 	
-	public TokenResponse(String accessToken, String tokenType, long expiresIn) {
+	private String refreshToken;
+	private long refreshTokenExpiresIn;
+	
+	public TokenResponse(String accessToken, String tokenType, long expiresIn, String refreshToken, long refreshTokenExpiresIn) {
 		this.accessToken = accessToken;
 		this.tokenType = tokenType;
 		this.expiresIn = expiresIn;
+		this.refreshToken = refreshToken;
+		this.refreshTokenExpiresIn = refreshTokenExpiresIn;
 	}
 
 	public String getAccessToken() {
@@ -35,5 +40,22 @@ public class TokenResponse {
 	public void setExpiresIn(long expiresIn) {
 		this.expiresIn = expiresIn;
 	}
+
+	public String getRefreshToken() {
+		return refreshToken;
+	}
+
+	public void setRefreshToken(String refreshToken) {
+		this.refreshToken = refreshToken;
+	}
+
+	public long getRefreshTokenExpiresIn() {
+		return refreshTokenExpiresIn;
+	}
+
+	public void setRefreshTokenExpiresIn(long refreshTokenExpiresIn) {
+		this.refreshTokenExpiresIn = refreshTokenExpiresIn;
+	}
+
 	
 }
