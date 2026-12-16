@@ -39,6 +39,7 @@ public class SecurityConfig {
 			
 			.authorizeHttpRequests(auth -> auth
 					.requestMatchers("/auth/login").permitAll()
+					.requestMatchers("/auth/refresh").permitAll()
 					.anyRequest().authenticated())
 			
 			.oauth2ResourceServer(oauth2 ->

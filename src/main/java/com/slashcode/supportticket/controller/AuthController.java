@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.slashcode.supportticket.dto.auth.LoginRequest;
+import com.slashcode.supportticket.dto.auth.RefreshRequest;
 import com.slashcode.supportticket.dto.auth.TokenResponse;
 import com.slashcode.supportticket.response.ApiResponse;
 import com.slashcode.supportticket.service.AuthService;
@@ -36,4 +37,12 @@ public class AuthController {
 		return ResponseUtils.getResponse(HttpStatus.OK, "Login Successful", response);
 	}
 	
+	
+	@PostMapping("/refresh")
+	public ResponseEntity<ApiResponse<TokenResponse>> refresh(@Valid @RequestBody RefreshRequest request){
+		return authService.refresh(
+				request.getRefreshToken()
+				).map(tokenResponse -> ResponseUtils.getResponse(HttpStatus.OK, "Token refreshed successfully", tokenResponse))
+				.orElseGet(() -> ResponseUtils.getResponse(HttpStatus.UNAUTHORIZED, "Invalid or expired refresh token", null));
+	}
 }

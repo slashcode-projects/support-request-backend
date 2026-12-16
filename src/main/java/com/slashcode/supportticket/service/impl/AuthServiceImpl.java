@@ -1,6 +1,8 @@
 package com.slashcode.supportticket.service.impl;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -10,6 +12,7 @@ import org.springframework.stereotype.Service;
 import com.slashcode.supportticket.config.SessionProperties;
 import com.slashcode.supportticket.dto.auth.LoginRequest;
 import com.slashcode.supportticket.dto.auth.TokenResponse;
+import com.slashcode.supportticket.enums.UserStatus;
 import com.slashcode.supportticket.exception.ResourceNotFoundException;
 import com.slashcode.supportticket.model.User;
 import com.slashcode.supportticket.respository.UserRepository;
@@ -104,6 +107,103 @@ public class AuthServiceImpl implements AuthService{
 		
 		return new TokenResponse(accessToken, "Bearer", jwtService.getAccessTokenTtlSeconds(), rawRefreshToken, refreshTokenExpiresAt.getEpochSecond() - now.getEpochSecond());
 		
+	}
+
+	@Override
+	public Optional<TokenResponse> refresh(String rawRefreshToken) {
+		
+		if(rawRefreshToken == null || rawRefreshToken.isBlank()) {
+			return Optional.empty();
+		}
+		
+		String tokenHash = refreshTokenService.hashToken(rawRefreshToken);
+		
+		Optional<RefreshToken> tokenOptional = refreshTokenRepository.findByTokenHashForUpdate(tokenHash);
+		
+		if(tokenOptional.isEmpty()) {
+			return Optional.empty();
+		}
+		
+		RefreshToken currentToken = tokenOptional.get();
+		UserSession session = currentToken.getSession();
+		
+		Instant now = Instant.now();
+		
+		if(currentToken.getConsumedAt() != null) {
+			revokeSession(session, now);
+			
+			return Optional.empty();
+		}
+		
+		if(currentToken.getRevokedAt() != null 
+				|| currentToken.getExpiredAt() == null
+				|| !currentToken.getExpiredAt().isAfter(now)
+				|| session.getRevokedAt() != null
+				|| session.getExpireAt() == null
+				|| !session.getExpireAt().isAfter(now)
+				) {
+			return Optional.empty();
+		}
+		
+		User user = session.getUser();
+		
+		if(user.getStatus() != UserStatus.ACTIVE) {
+			revokeSession(session, now);
+			
+			return Optional.empty();
+		}
+		
+		currentToken.setConsumedAt(now);
+		
+		String newRawRefreshToken = refreshTokenService.generateToken();
+		String newTokenHash = refreshTokenService.hashToken(newRawRefreshToken);
+		
+		Instant newRefreshTokenExpiry = now.plusSeconds(refreshTokenService.getRefreshTokenTtlSeconds());
+		
+		if(newRefreshTokenExpiry.isAfter(session.getExpireAt())) {
+			newRefreshTokenExpiry = session.getExpireAt();
+		}
+		
+		RefreshToken newRefreshToken = new RefreshToken();
+		newRefreshToken.setSession(session);
+		newRefreshToken.setTokenHash(newTokenHash);
+		newRefreshToken.setCreatedAt(now);
+		newRefreshToken.setExpiredAt(newRefreshTokenExpiry);
+		
+		RefreshToken savedToken = refreshTokenRepository.save(newRefreshToken);
+		
+		currentToken.setReplacedById(savedToken.getId());
+		
+		refreshTokenRepository.save(currentToken);
+		
+		session.setLastUsedAt(now);
+		userSessionRepository.save(session);
+		
+		CustomUserDetails userDetails = new CustomUserDetails(user);
+		
+		String newAccessToken = jwtService.generateAccessToken(userDetails, session.getId());
+		
+		TokenResponse response = 
+		new TokenResponse(newAccessToken, "Bearer", jwtService.getAccessTokenTtlSeconds(), newRawRefreshToken, newRefreshTokenExpiry.getEpochSecond() - now.getEpochSecond());
+		
+		return Optional.of(response);
+	}
+
+	private void revokeSession(UserSession session, Instant now) {
+		if(session.getRevokedAt() == null) {
+			session.setRevokedAt(now);
+			userSessionRepository.save(session);
+		}
+		
+		List<RefreshToken> tokens = refreshTokenRepository.findAllBySession_Id(session.getId());
+		
+		for(RefreshToken token : tokens) {
+			if(token.getRevokedAt() == null) {
+				token.setRevokedAt(now);
+			}
+		}
+		
+		refreshTokenRepository.saveAll(tokens);
 	}
 
 }
