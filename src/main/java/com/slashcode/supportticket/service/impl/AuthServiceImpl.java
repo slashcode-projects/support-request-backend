@@ -3,6 +3,7 @@ package com.slashcode.supportticket.service.impl;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -204,6 +205,21 @@ public class AuthServiceImpl implements AuthService{
 		}
 		
 		refreshTokenRepository.saveAll(tokens);
+	}
+
+	@Override
+	public void logout(UUID sessionId) {
+		
+		if(sessionId == null) {
+			return;
+		}
+		
+		
+		userSessionRepository.findByIdForUpdate(sessionId)
+			.ifPresent(
+					session -> revokeSession(session, Instant.now())
+					);
+		
 	}
 
 }

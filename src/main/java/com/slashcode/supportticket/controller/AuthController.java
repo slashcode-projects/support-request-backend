@@ -1,7 +1,10 @@
 package com.slashcode.supportticket.controller;
 
+import java.util.UUID;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -45,4 +48,16 @@ public class AuthController {
 				).map(tokenResponse -> ResponseUtils.getResponse(HttpStatus.OK, "Token refreshed successfully", tokenResponse))
 				.orElseGet(() -> ResponseUtils.getResponse(HttpStatus.UNAUTHORIZED, "Invalid or expired refresh token", null));
 	}
+	
+	
+	@PostMapping("/logout")
+	public ResponseEntity<ApiResponse<Void>> logout(JwtAuthenticationToken authentication){
+		
+		String sessionId = authentication.getToken().getClaimAsString("sid");
+		
+		authService.logout(UUID.fromString(sessionId));
+		
+		return ResponseUtils.getResponse(HttpStatus.OK, "Logged Out successfully", null);
+	}
+	
 }
