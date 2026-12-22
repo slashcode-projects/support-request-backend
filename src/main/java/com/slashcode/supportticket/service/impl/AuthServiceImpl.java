@@ -26,6 +26,8 @@ import com.slashcode.supportticket.session.model.UserSession;
 import com.slashcode.supportticket.session.repository.RefreshTokenRepository;
 import com.slashcode.supportticket.session.repository.UserSessionRepository;
 
+import jakarta.transaction.Transactional;
+
 @Service
 public class AuthServiceImpl implements AuthService{
 
@@ -54,6 +56,7 @@ public class AuthServiceImpl implements AuthService{
 	}
 
 	@Override
+	@Transactional
 	public TokenResponse login(LoginRequest request, String deviceInfo, String ipAddress) {
 		
 		Authentication authentication = authenticationManager.authenticate(
@@ -111,6 +114,7 @@ public class AuthServiceImpl implements AuthService{
 	}
 
 	@Override
+	@Transactional
 	public Optional<TokenResponse> refresh(String rawRefreshToken) {
 		
 		if(rawRefreshToken == null || rawRefreshToken.isBlank()) {
@@ -119,15 +123,28 @@ public class AuthServiceImpl implements AuthService{
 		
 		String tokenHash = refreshTokenService.hashToken(rawRefreshToken);
 		
-		Optional<RefreshToken> tokenOptional = refreshTokenRepository.findByTokenHashForUpdate(tokenHash);
+		Optional<RefreshToken> tokenReference = refreshTokenRepository.findByTokenHash(tokenHash);
 		
-		if(tokenOptional.isEmpty()) {
+		if(tokenReference.isEmpty()) {
 			return Optional.empty();
 		}
 		
-		RefreshToken currentToken = tokenOptional.get();
-		UserSession session = currentToken.getSession();
+		UUID sessionId = tokenReference.get().getSession().getId();
 		
+		Optional<UserSession> sessionOptional = userSessionRepository.findByIdForUpdate(sessionId);
+
+		if (sessionOptional.isEmpty()) {
+			return Optional.empty();
+		}
+		
+		UserSession session = sessionOptional.get();
+		Optional<RefreshToken> tokenOptional = refreshTokenRepository.findByIdForUpdate(tokenReference.get().getId());
+		
+		if (tokenOptional.isEmpty()) {
+			return Optional.empty();
+		}
+		
+		RefreshToken currentToken = tokenOptional.get();		
 		Instant now = Instant.now();
 		
 		if(currentToken.getConsumedAt() != null) {
@@ -208,6 +225,7 @@ public class AuthServiceImpl implements AuthService{
 	}
 
 	@Override
+	@Transactional
 	public void logout(UUID sessionId) {
 		
 		if(sessionId == null) {
