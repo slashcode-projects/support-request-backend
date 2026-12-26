@@ -121,16 +121,19 @@ public class AuthServiceImpl implements AuthService{
 			return Optional.empty();
 		}
 		
+		// 1. Hash the supplied refresh token.
 		String tokenHash = refreshTokenService.hashToken(rawRefreshToken);
 		
+		// 2. Find the token without acquiring a lock.
 		Optional<RefreshToken> tokenReference = refreshTokenRepository.findByTokenHash(tokenHash);
 		
 		if(tokenReference.isEmpty()) {
 			return Optional.empty();
 		}
 		
+		// 3. Lock the session first.
+		// All refresh operations for this session are serialized.
 		UUID sessionId = tokenReference.get().getSession().getId();
-		
 		Optional<UserSession> sessionOptional = userSessionRepository.findByIdForUpdate(sessionId);
 
 		if (sessionOptional.isEmpty()) {
@@ -138,6 +141,7 @@ public class AuthServiceImpl implements AuthService{
 		}
 		
 		UserSession session = sessionOptional.get();
+		// 4. Lock the refresh-token record after locking the session.
 		Optional<RefreshToken> tokenOptional = refreshTokenRepository.findByIdForUpdate(tokenReference.get().getId());
 		
 		if (tokenOptional.isEmpty()) {
@@ -147,12 +151,15 @@ public class AuthServiceImpl implements AuthService{
 		RefreshToken currentToken = tokenOptional.get();		
 		Instant now = Instant.now();
 		
+		// 5. Detect refresh-token reuse.
+		// A consumed token must never be accepted again.
 		if(currentToken.getConsumedAt() != null) {
 			revokeSession(session, now);
-			
+			// Return normally so the transaction commits the revocation.
 			return Optional.empty();
 		}
 		
+		// 6. Validate token and session status.
 		if(currentToken.getRevokedAt() != null 
 				|| currentToken.getExpiredAt() == null
 				|| !currentToken.getExpiredAt().isAfter(now)
@@ -163,6 +170,7 @@ public class AuthServiceImpl implements AuthService{
 			return Optional.empty();
 		}
 		
+		// 7. Validate that the user is still active.
 		User user = session.getUser();
 		
 		if(user.getStatus() != UserStatus.ACTIVE) {
@@ -171,11 +179,14 @@ public class AuthServiceImpl implements AuthService{
 			return Optional.empty();
 		}
 		
+		// 8. Mark the existing refresh token as consumed.
 		currentToken.setConsumedAt(now);
 		
+		// 9. Generate the replacement refresh token.
 		String newRawRefreshToken = refreshTokenService.generateToken();
 		String newTokenHash = refreshTokenService.hashToken(newRawRefreshToken);
 		
+		// 10. Do not allow token expiry beyond the session expiry.
 		Instant newRefreshTokenExpiry = now.plusSeconds(refreshTokenService.getRefreshTokenTtlSeconds());
 		
 		if(newRefreshTokenExpiry.isAfter(session.getExpireAt())) {
@@ -190,17 +201,21 @@ public class AuthServiceImpl implements AuthService{
 		
 		RefreshToken savedToken = refreshTokenRepository.save(newRefreshToken);
 		
+		// 11. Maintain the token rotation history.
 		currentToken.setReplacedById(savedToken.getId());
 		
 		refreshTokenRepository.save(currentToken);
 		
+		// 12. Update the session activity.
 		session.setLastUsedAt(now);
 		userSessionRepository.save(session);
 		
+		// 13. Generate a new access token associated with this session.
 		CustomUserDetails userDetails = new CustomUserDetails(user);
 		
 		String newAccessToken = jwtService.generateAccessToken(userDetails, session.getId());
 		
+		// 14. Return the new token pair.
 		TokenResponse response = 
 		new TokenResponse(newAccessToken, "Bearer", jwtService.getAccessTokenTtlSeconds(), newRawRefreshToken, newRefreshTokenExpiry.getEpochSecond() - now.getEpochSecond());
 		
