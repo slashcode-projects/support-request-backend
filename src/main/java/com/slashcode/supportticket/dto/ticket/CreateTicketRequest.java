@@ -22,7 +22,7 @@ public class CreateTicketRequest {
 	@NotNull(message = "Category is required")
 	private Long categoryId;
 	
-	@NotNull(message = "Created By User is required")
+	//@NotNull(message = "Created By User is required")
 	private Long createdById;
 
 	public String getTitle() {

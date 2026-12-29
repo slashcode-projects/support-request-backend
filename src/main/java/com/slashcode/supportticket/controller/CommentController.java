@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.annotation.Secured;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,8 +35,12 @@ public class CommentController {
 	@PostMapping
 	public ResponseEntity<ApiResponse<CommentResponse>> addComment(
 			@PathVariable Long ticketId,
-			@Valid @RequestBody CreateCommentRequest request
+			@Valid @RequestBody CreateCommentRequest request, 
+			JwtAuthenticationToken authentication
 			){
+		
+		String userId = authentication.getToken().getClaimAsString("userId");
+		request.setUserId(Long.valueOf(userId));
 		
 		CommentResponse commentResponse = commentService.addComment(ticketId, request);
 		return ResponseUtils.getResponse(HttpStatus.CREATED, "Comment created successfully", commentResponse);

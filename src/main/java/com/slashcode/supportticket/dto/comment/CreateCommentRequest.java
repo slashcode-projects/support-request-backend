@@ -12,7 +12,7 @@ public class CreateCommentRequest {
 	@Size(max= 2000, message="Comment cannot exceed 2000 chars")
 	private String message;
 	
-	@NotNull(message = "User Id is required")
+	//@NotNull(message = "User Id is required")
 	private Long userId;
 	
 	@NotNull(message="Comment Visibility is required")
