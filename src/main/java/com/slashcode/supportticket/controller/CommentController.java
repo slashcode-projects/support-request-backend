@@ -19,8 +19,14 @@ import com.slashcode.supportticket.response.ApiResponse;
 import com.slashcode.supportticket.service.CommentService;
 import com.slashcode.supportticket.util.ResponseUtils;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
+@Tag(
+		name = "Comments Management APIs",
+		description = "APIs for comment related operations"
+		)
 @RestController
 @RequestMapping("/tickets/{ticketId}/comments")
 public class CommentController {
@@ -31,6 +37,8 @@ public class CommentController {
 		this.commentService = commentService;
 	}
 
+	@Operation(summary = "Create comment", 
+			description = "Create comment for specific tickets")
 	@Secured({"ROLE_ADMIN", "ROLE_SUPPORT", "ROLE_EMPLOYEE"})
 	@PostMapping
 	public ResponseEntity<ApiResponse<CommentResponse>> addComment(
@@ -46,6 +54,8 @@ public class CommentController {
 		return ResponseUtils.getResponse(HttpStatus.CREATED, "Comment created successfully", commentResponse);
 	}
 	
+	@Operation(summary = "Get comments", 
+			description = "Get all comments for specific tickets")
 	@Secured({"ROLE_ADMIN", "ROLE_SUPPORT", "ROLE_EMPLOYEE"})
 	@GetMapping
 	public ResponseEntity<ApiResponse<List<CommentResponse>>> getCommentsByTicketId(@PathVariable Long ticketId){

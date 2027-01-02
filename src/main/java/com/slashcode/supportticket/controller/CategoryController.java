@@ -22,8 +22,14 @@ import com.slashcode.supportticket.response.ApiResponse;
 import com.slashcode.supportticket.service.CategoryService;
 import com.slashcode.supportticket.util.ResponseUtils;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
+@Tag(
+		name = "Category Management APIs",
+		description = "APIs for category related operations"
+		)
 @RestController
 @RequestMapping("/categories")
 public class CategoryController {
@@ -34,6 +40,8 @@ public class CategoryController {
 		this.categoryService = categoryService;
 	}
 
+	@Operation(summary = "Create Category", 
+			description = "Create Category for tickets to be used")
 	@Secured("ROLE_ADMIN")
 	@PostMapping
 	public ResponseEntity<ApiResponse<CategoryResponse>> createCategory(@Valid @RequestBody CreateCategoryRequest request){
@@ -41,6 +49,8 @@ public class CategoryController {
 		return ResponseUtils.getResponse(HttpStatus.CREATED, "Category created successfully", response);
 	}
 	
+	@Operation(summary = "Get Categories", 
+			description = "Get all categories present in the system")
 	@Secured({"ROLE_ADMIN", "ROLE_SUPPORT", "ROLE_EMPLOYEE"})
 	@GetMapping
 	public ResponseEntity<ApiResponse<List<CategoryResponse>>> getAllCategories(){
@@ -50,6 +60,8 @@ public class CategoryController {
 		
 	}
 	
+	@Operation(summary = "Get specific category", 
+			description = "Retrieve the specific category by its id")
 	@Secured({"ROLE_ADMIN", "ROLE_SUPPORT", "ROLE_EMPLOYEE"})
 	@GetMapping("/{id}")
 	public ResponseEntity<ApiResponse<CategoryResponse>> getCategoryById(@PathVariable Long id){
@@ -59,6 +71,8 @@ public class CategoryController {
 		
 	}
 	
+	@Operation(summary = "Update Category", 
+			description = "Update specific category")
 	@Secured("ROLE_ADMIN")
 	@PutMapping("/{id}")
 	public ResponseEntity<ApiResponse<CategoryResponse>> updateCategory(@PathVariable Long id, @Valid @RequestBody UpdateCategoryRequest request){
@@ -67,6 +81,8 @@ public class CategoryController {
 		return ResponseUtils.getResponse(HttpStatus.OK, "Category updated successfully", response);
 	}
 	
+	@Operation(summary = "Update Category Status", 
+			description = "Update specific Category Status only")
 	@Secured("ROLE_ADMIN")
 	@PatchMapping("/{id}/status")
 	public ResponseEntity<ApiResponse<CategoryResponse>> updateCategoryStatus(@PathVariable Long id, @Valid @RequestBody UpdateCategoryStatusRequest request){

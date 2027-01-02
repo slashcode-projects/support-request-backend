@@ -38,8 +38,18 @@ public class SecurityConfig {
 					.accessDeniedHandler(securityExceptionHandler))
 			
 			.authorizeHttpRequests(auth -> auth
-					.requestMatchers("/auth/login").permitAll()
-					.requestMatchers("/auth/refresh").permitAll()
+					
+					.requestMatchers(
+							"/swagger-ui/**",
+							"/swagger-ui.html",
+							"/v3/api-docs/**"
+							).permitAll()
+					
+					.requestMatchers(
+							"/auth/login",
+							"/auth/refresh"
+							).permitAll()
+					
 					.anyRequest().authenticated())
 			
 			.oauth2ResourceServer(oauth2 ->

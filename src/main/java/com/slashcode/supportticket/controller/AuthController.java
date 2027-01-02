@@ -17,9 +17,17 @@ import com.slashcode.supportticket.response.ApiResponse;
 import com.slashcode.supportticket.service.AuthService;
 import com.slashcode.supportticket.util.ResponseUtils;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
+
+@Tag(
+		name = "Authentication Management",
+		description = "APIs for user authentication"
+		)
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
@@ -30,6 +38,9 @@ public class AuthController {
 		this.authService = authService;
 	}
 
+	@Operation(summary = "Login User", 
+			description = "Authenticate user using email and password")
+	@SecurityRequirement
 	@PostMapping("/login")
 	public ResponseEntity<ApiResponse<TokenResponse>> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest){
 		
@@ -41,6 +52,9 @@ public class AuthController {
 	}
 	
 	
+	@Operation(summary = "Refresh Token API", 
+			description = "Refresh the token to get new access token")
+	@SecurityRequirement
 	@PostMapping("/refresh")
 	public ResponseEntity<ApiResponse<TokenResponse>> refresh(@Valid @RequestBody RefreshRequest request){
 		return authService.refresh(
@@ -49,7 +63,8 @@ public class AuthController {
 				.orElseGet(() -> ResponseUtils.getResponse(HttpStatus.UNAUTHORIZED, "Invalid or expired refresh token", null));
 	}
 	
-	
+	@Operation(summary = "Logout API", 
+			description = "Logout user from the application")
 	@PostMapping("/logout")
 	public ResponseEntity<ApiResponse<Void>> logout(JwtAuthenticationToken authentication){
 		
